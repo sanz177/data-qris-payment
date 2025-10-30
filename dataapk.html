@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin AllPay</title>
+<style>
+  body{font-family:system-ui,Arial;background:#f4f6f8;margin:0;padding:20px;color:#111;}
+  .card{background:#fff;padding:12px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.06);margin-bottom:12px;}
+  input,textarea{width:100%;padding:8px;border-radius:6px;border:1px solid #e6eefc;box-sizing:border-box;}
+  .btn{background:#0b84ff;color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer;}
+  .btn.ghost{background:transparent;border:1px solid #0b84ff;color:#0b84ff;}
+  table{width:100%;border-collapse:collapse;}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:14px;}
+  img.preview{max-width:200px;border-radius:10px;margin-top:8px;display:block;}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Admin — Kelola Akun & QRIS</h2>
+</div>
+
+<div class="card">
+  <h3>QRIS Default</h3>
+  <input id="qris-src" placeholder="https://files.catbox.moe/xxxxx.png"/>
+  <img id="qris-preview" class="preview" src="" alt="QRIS Preview"/>
+  <div style="margin-top:8px;">
+    <button class="btn" onclick="saveQris()">Simpan QRIS</button>
+    <button class="btn ghost" onclick="resetQris()">Hapus</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Daftar Akun</h3>
+  <div id="accounts-wrap"></div>
+</div>
+
+<script>
+function el(id){return document.getElementById(id);}
+function loadData(){
+  try{
+    const raw = localStorage.getItem('qris_app_data_v1');
+    return raw ? JSON.parse(raw) : {accounts:{}, qris_src:""};
+  }catch(e){return {accounts:{}, qris_src:""};}
+}
+function saveData(d){localStorage.setItem('qris_app_data_v1', JSON.stringify(d));}
+
+function renderList(){
+  const data = loadData();
+  const accs = data.accounts || {};
+  let html = "<table><tr><th>Nomor HP</th><th>Saldo</th><th>PIN</th><th>OTP</th><th>Aksi</th></tr>";
+  for(const k in accs){
+    const a = accs[k];
+    html += `
+    <tr>
+      <td>${k}</td>
+      <td><input type='number' id='bal-${k}' value='${a.balance||0}' style='width:80px'/></td>
+      <td><input type='text' id='pin-${k}' value='${atob(a.pin_enc)}' style='width:70px'/></td>
+      <td><input type='text' id='otp-${k}' value='${(a.otps||[""])[0]}' style='width:90px'/></td>
+      <td>
+        <button onclick='saveAcc("${k}")'>💾</button>
+        <button onclick='delAcc("${k}")'>🗑️</button>
+      </td>
+    </tr>`;
+  }
+  html += "</table>";
+  el("accounts-wrap").innerHTML = html;
+}
+
+function saveAcc(phone){
+  const data = loadData();
+  const acc = data.accounts[phone];
+  acc.balance = parseInt(document.getElementById(`bal-${phone}`).value||0);
+  acc.pin_enc = btoa(document.getElementById(`pin-${phone}`).value||"");
+  acc.otps = [document.getElementById(`otp-${phone}`).value||""];
+  saveData(data);
+  alert("Akun diperbarui.");
+  renderList();
+}
+
+function delAcc(phone){
+  if(!confirm("Hapus akun ini?")) return;
+  const d = loadData();
+  delete d.accounts[phone];
+  saveData(d);
+  renderList();
+}
+
+function renderQris(){
+  const d = loadData();
+  el("qris-src").value = d.qris_src || "";
+  el("qris-preview").src = d.qris_src || "";
+}
+
+function saveQris(){
+  const url = el("qris-src").value.trim();
+  const d = loadData();
+  d.qris_src = url;
+  saveData(d);
+  renderQris();
+  alert("QRIS disimpan.");
+}
+function resetQris(){
+  if(!confirm("Hapus QRIS default?")) return;
+  const d = loadData();
+  d.qris_src = "";
+  saveData(d);
+  renderQris();
+  alert("QRIS dihapus.");
+}
+
+window.onload=function(){
+  renderList();
+  renderQris();
+}
+</script>
+</body>
+</html>
